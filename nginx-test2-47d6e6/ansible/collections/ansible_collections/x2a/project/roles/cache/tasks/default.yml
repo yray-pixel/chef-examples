@@ -1,0 +1,74 @@
+---
+- name: Ensure redis group exists
+  ansible.builtin.group:
+    name: redis
+    state: present
+
+- name: Ensure Redis log directory exists
+  ansible.builtin.file:
+    path: /var/log/redis
+    owner: redis
+    group: redis
+    mode: "0755"
+    state: directory
+    recurse: true
+    backup: true
+
+- name: Install Redis package
+  ansible.builtin.package:
+    name: redis
+    state: present
+  when: >
+    (ansible_facts['os_family'] == 'Debian') or
+    (ansible_facts['os_family'] == 'RedHat')
+
+- name: Remove replica-serve-stale-data line from redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^replica-serve-stale-data.*$
+    state: absent
+    create: false
+  when: ansible_facts['distribution'] is defined
+  notify: Restart redis service
+
+- name: Remove replica-read-only line from redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^replica-read-only.*$
+    state: absent
+    create: false
+  when: ansible_facts['distribution'] is defined
+  notify: Restart redis service
+
+- name: Remove repl-ping-replica-period line from redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^repl-ping-replica-period.*$
+    state: absent
+    create: false
+  when: ansible_facts['distribution'] is defined
+  notify: Restart redis service
+
+- name: Remove client-output-buffer-limit line from redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^client-output-buffer-limit.*$
+    state: absent
+    create: false
+  when: ansible_facts['distribution'] is defined
+  notify: Restart redis service
+
+- name: Remove replica-priority line from redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^replica-priority.*$
+    state: absent
+    create: false
+  when: ansible_facts['distribution'] is defined
+  notify: Restart redis service
+
+- name: Ensure redis service is enabled and started
+  ansible.builtin.service:
+    name: redis
+    enabled: true
+    state: started

@@ -1,0 +1,81 @@
+# unsupported checks: configuration changes verification via ruby_block (no explicit expected key)
+---
+- name: Verify cache module
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify Redis log directory exists
+      ansible.builtin.stat:
+        path: /var/log/redis
+      register: log_dir_stat
+      changed_when: false
+
+    - name: Assert log directory is present and has mode 0755
+      ansible.builtin.assert:
+        that:
+          - log_dir_stat.stat.isdir
+          - log_dir_stat.stat.mode == "0755"
+        fail_msg: "Redis log directory missing or incorrect permissions"
+        success_msg: "Redis log directory exists with correct permissions"
+
+    - name: Verify redis group exists
+      ansible.builtin.command:
+        argv:
+          - getent
+          - group
+          - redis
+      register: getent_group
+      changed_when: false
+
+    - name: Assert redis group is present
+      ansible.builtin.assert:
+        that:
+          - getent_group.rc == 0
+        fail_msg: "Redis group does not exist"
+        success_msg: "Redis group exists"
+
+    - name: Assert Redis package is installed
+      ansible.builtin.assert:
+        that:
+          - "(ansible_facts.packages | dict2items | selectattr('key', 'search', '^redis') | list) | length > 0"
+        fail_msg: "Redis package is not installed"
+        success_msg: "Redis package is installed"
+
+    - name: Assert Redis service is running and enabled
+      ansible.builtin.assert:
+        that:
+          - "'redis' in ansible_facts.services"
+          - "ansible_facts.services['redis'].state == 'running'"
+          - "ansible_facts.services['redis'].enabled"
+        fail_msg: "Redis service is not running or not enabled"
+        success_msg: "Redis service is running and enabled"
+
+    - name: Wait for Redis port 6379 to be listening
+      ansible.builtin.wait_for:
+        port: 6379
+        host: 127.0.0.1
+        state: started
+        timeout: 5
+
+    - name: Verify Redis responds to PING
+      ansible.builtin.command:
+        argv:
+          - redis-cli
+          - PING
+      register: redis_ping
+      changed_when: false
+
+    - name: Assert Redis PING returns PONG
+      ansible.builtin.assert:
+        that:
+          - redis_ping.rc == 0
+          - "'PONG' in redis_ping.stdout"
+        fail_msg: "Redis did not respond with PONG"
+        success_msg: "Redis responded with PONG"

@@ -1,0 +1,10 @@
+---
+controller_inventory_sources:
+- name: nginx-test2-47d6e6_project_inventory
+  inventory: nginx-test2-47d6e6_inventory
+  organization: Default
+  source: scm
+  source_project: nginx-test2-47d6e6
+  source_path: ansible/inventory/hosts.yml
+  overwrite: true
+  update_on_launch: true

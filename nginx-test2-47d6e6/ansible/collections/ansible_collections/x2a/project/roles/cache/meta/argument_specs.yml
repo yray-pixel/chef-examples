@@ -1,0 +1,12 @@
+---
+argument_specs:
+  main:
+    short_description: Migrated to modern Ansible
+    description:
+      - Role to ensure Redis log directory exists, optional redis group, and adjust Redis configuration.
+    options:
+      cache_my_variable:
+        description:
+          - Variable that will be displayed in debug output.
+        type: str
+        default: default_value

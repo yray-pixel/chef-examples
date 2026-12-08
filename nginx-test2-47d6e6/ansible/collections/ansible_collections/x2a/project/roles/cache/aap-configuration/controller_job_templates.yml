@@ -1,0 +1,9 @@
+---
+controller_templates:
+- name: nginx-test2-47d6e6_cache
+  organization: Default
+  project: nginx-test2-47d6e6
+  job_type: run
+  playbook: ansible/run_cache.yml
+  inventory: nginx-test2-47d6e6_inventory
+  prevent_instance_group_fallback: false
