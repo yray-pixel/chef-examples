@@ -1,5 +1,5 @@
 ---
-controller_templates_x2a_nginx_multisite:
+controller_templates:
 - name: nginx_multisite_nginx_multisite
   organization: Default
   project: nginx_multisite
