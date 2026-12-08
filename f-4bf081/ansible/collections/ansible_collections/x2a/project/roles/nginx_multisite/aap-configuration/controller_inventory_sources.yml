@@ -1,0 +1,10 @@
+---
+controller_inventory_sources:
+- name: nginx_multisite_project_inventory
+  inventory: nginx_multisite_inventory
+  organization: Default
+  source: scm
+  source_project: nginx_multisite
+  source_path: ansible/inventory/hosts.yml
+  overwrite: true
+  update_on_launch: true
