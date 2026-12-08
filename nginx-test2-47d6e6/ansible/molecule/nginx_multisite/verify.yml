@@ -1,0 +1,268 @@
+---
+# Verify playbook for nginx_multisite Molecule scenario
+# Generated from pre‑flight checks in migration plan
+
+- name: Verify nginx_multisite deployment
+  hosts: all
+  gather_facts: false
+  tasks:
+    # 1. Verify required packages are installed
+    - name: Gather installed package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Assert required packages are present
+      ansible.builtin.assert:
+        that:
+          - "'nginx' in ansible_facts.packages"
+          - "'fail2ban' in ansible_facts.packages"
+          - "'ufw' in ansible_facts.packages"
+          - "'openssl' in ansible_facts.packages"
+          - "'ca-certificates' in ansible_facts.packages"
+        fail_msg: "One or more required packages are missing"
+        success_msg: "All required packages are installed"
+
+    # 2. Verify services are enabled and running
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert nginx service enabled and running
+      ansible.builtin.assert:
+        that:
+          - "ansible_facts.services['nginx'].status == 'running'"
+          - "ansible_facts.services['nginx'].enabled"
+        fail_msg: "nginx service is not enabled or not running"
+        success_msg: "nginx service enabled and running"
+
+    - name: Assert fail2ban service enabled and running
+      ansible.builtin.assert:
+        that:
+          - "ansible_facts.services['fail2ban'].status == 'running'"
+          - "ansible_facts.services['fail2ban'].enabled"
+        fail_msg: "fail2ban service is not enabled or not running"
+        success_msg: "fail2ban service enabled and running"
+
+    - name: Assert ssh service running
+      ansible.builtin.assert:
+        that:
+          - "ansible_facts.services['ssh'].status == 'running'"
+        fail_msg: "ssh service is not running"
+        success_msg: "ssh service is running"
+
+    # 3. Verify firewall rules (UFW)
+    - name: Get UFW status output
+      ansible.builtin.command:
+        argv:
+          - ufw
+          - status
+          - verbose
+      register: ufw_status
+      changed_when: false
+
+    - name: Assert UFW allows OpenSSH, HTTP and HTTPS
+      ansible.builtin.assert:
+        that:
+          - "'OpenSSH' in ufw_status.stdout"
+          - "'80' in ufw_status.stdout"
+          - "'443' in ufw_status.stdout"
+        fail_msg: "UFW does not have expected allow rules"
+        success_msg: "UFW allow rules for OpenSSH, HTTP, HTTPS are present"
+
+    # 4. Verify SSH hardening settings
+    - name: Get SSH daemon config relevant lines
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "^PermitRootLogin|^PasswordAuthentication"
+          - /etc/ssh/sshd_config
+      register: ssh_hardening
+      changed_when: false
+
+    - name: Assert SSH root login disabled
+      ansible.builtin.assert:
+        that:
+          - "'PermitRootLogin no' in ssh_hardening.stdout"
+        fail_msg: "PermitRootLogin is not set to 'no'"
+        success_msg: "PermitRootLogin correctly set to 'no'"
+
+    - name: Assert SSH password authentication disabled
+      ansible.builtin.assert:
+        that:
+          - "'PasswordAuthentication no' in ssh_hardening.stdout"
+        fail_msg: "PasswordAuthentication is not set to 'no'"
+        success_msg: "PasswordAuthentication correctly set to 'no'"
+
+    # 5. Verify sysctl security settings are present
+    - name: Get sysctl settings
+      ansible.builtin.command:
+        argv:
+          - sysctl
+          - -a
+      register: sysctl_all
+      changed_when: false
+
+    - name: Assert required sysctl keys exist
+      ansible.builtin.assert:
+        that:
+          - "'net.ipv4.ip_forward' in sysctl_all.stdout"
+          - "'net.ipv4.conf.all.rp_filter' in sysctl_all.stdout"
+        fail_msg: "Required sysctl security settings are missing"
+        success_msg: "Required sysctl security settings are present"
+
+    # 6. Verify each site document root and placeholder index.html
+    - name: Verify site document roots and index.html
+      ansible.builtin.stat:
+        path: "{{ item_site['value']['root'] }}/index.html"
+      loop:
+        - { name: test, root: /opt/server/test }
+        - { name: ci, root: /opt/server/ci }
+        - { name: status, root: /opt/server/status }
+      loop_control:
+        loop_var: item_site
+      register: site_index_stat
+
+    - name: Assert each document root directory exists
+      ansible.builtin.assert:
+        that:
+          - "item_site_stat.stat.isdir"
+        fail_msg: "Document root directory {{ item_site['value']['root'] }} does not exist"
+        success_msg: "Document root directory {{ item_site['value']['root'] }} exists"
+      loop: "{{ site_index_stat.results }}"
+      loop_control:
+        loop_var: item_site_stat
+
+    - name: Assert each index.html file exists
+      ansible.builtin.assert:
+        that:
+          - "item_site_stat.stat.exists"
+        fail_msg: "index.html missing in {{ item_site_stat.item['value']['root'] }}"
+        success_msg: "index.html present in {{ item_site_stat.item['value']['root'] }}"
+      loop: "{{ site_index_stat.results }}"
+      loop_control:
+        loop_var: item_site_stat
+
+    # 7. Verify generated SSL certificates and keys
+    - name: Verify SSL certificate and key for each site
+      ansible.builtin.command:
+        argv:
+          - bash
+          - -c
+          - |
+            openssl x509 -noout -subject -in /etc/ssl/certs/{{ item_ssl['value']['site'] }}.crt &&
+            openssl rsa -check -in /etc/ssl/private/{{ item_ssl['value']['site'] }}.key
+      loop:
+        - { site: test.cluster.local }
+        - { site: ci.cluster.local }
+        - { site: status.cluster.local }
+      loop_control:
+        loop_var: item_ssl
+      register: ssl_check
+      changed_when: false
+
+    - name: Assert SSL checks succeeded
+      ansible.builtin.assert:
+        that:
+          - "item_ssl_res.rc == 0"
+        fail_msg: "SSL certificate or key validation failed for {{ item_ssl_res.item['value']['site'] }}"
+        success_msg: "SSL certificate and key valid for {{ item_ssl_res.item['value']['site'] }}"
+      loop: "{{ ssl_check.results }}"
+      loop_control:
+        loop_var: item_ssl_res
+
+    # 8. Verify Nginx site configuration files syntax
+    - name: Test Nginx configuration for each site
+      ansible.builtin.command:
+        argv:
+          - nginx
+          - -t
+          - -c
+          - /etc/nginx/nginx.conf
+          - -g
+          - "include /etc/nginx/sites-available/{{ item_conf['value']['site'] }};"
+      loop:
+        - { site: test.cluster.local }
+        - { site: ci.cluster.local }
+        - { site: status.cluster.local }
+      loop_control:
+        loop_var: item_conf
+      register: nginx_conf_test
+      changed_when: false
+
+    - name: Assert Nginx config test succeeded
+      ansible.builtin.assert:
+        that:
+          - "item_conf_res.rc == 0"
+        fail_msg: "Nginx configuration test failed for {{ item_conf_res.item['value']['site'] }}"
+        success_msg: "Nginx configuration test passed for {{ item_conf_res.item['value']['site'] }}"
+      loop: "{{ nginx_conf_test.results }}"
+      loop_control:
+        loop_var: item_conf_res
+
+    # 9. Test HTTP endpoints (plain)
+    - name: Check HTTP endpoint for each site
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -I
+          - -s
+          - http://{{ item_http['value']['site'] }}
+      loop:
+        - { site: test.cluster.local }
+        - { site: ci.cluster.local }
+        - { site: status.cluster.local }
+      loop_control:
+        loop_var: item_http
+      register: http_check
+      changed_when: false
+
+    - name: Assert HTTP endpoint reachable
+      ansible.builtin.assert:
+        that:
+          - "item_http_res.rc == 0"
+        fail_msg: "HTTP check failed for {{ item_http_res.item['value']['site'] }}"
+        success_msg: "HTTP endpoint reachable for {{ item_http_res.item['value']['site'] }}"
+      loop: "{{ http_check.results }}"
+      loop_control:
+        loop_var: item_http_res
+
+    # 10. Test HTTPS endpoints (ignore self‑signed verification)
+    - name: Check HTTPS endpoint for each site (insecure)
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -I
+          - -s
+          - https://{{ item_https['value']['site'] }}
+      loop:
+        - { site: test.cluster.local }
+        - { site: ci.cluster.local }
+        - { site: status.cluster.local }
+      loop_control:
+        loop_var: item_https
+      register: https_check
+      changed_when: false
+
+    - name: Assert HTTPS endpoint reachable
+      ansible.builtin.assert:
+        that:
+          - "item_https_res.rc == 0"
+        fail_msg: "HTTPS check failed for {{ item_https_res.item['value']['site'] }}"
+        success_msg: "HTTPS endpoint reachable for {{ item_https_res.item['value']['site'] }}"
+      loop: "{{ https_check.results }}"
+      loop_control:
+        loop_var: item_https_res
+
+    # 11. Confirm default site is removed
+    - name: Ensure default Nginx site is disabled
+      ansible.builtin.stat:
+        path: /etc/nginx/sites-enabled/default
+      register: default_site
+
+    - name: Assert default site symlink does not exist
+      ansible.builtin.assert:
+        that:
+          - "not default_site.stat.exists"
+        fail_msg: "Default Nginx site is still present"
+        success_msg: "Default Nginx site has been removed"

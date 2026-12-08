@@ -1,0 +1,33 @@
+---
+- name: Render site configuration files # noqa: R114 - dest path from trusted loop variable
+  ansible.builtin.template:
+    src: site.conf.j2
+    dest: /etc/nginx/sites-available/{{ item_nginx_site['key'] }}
+    mode: "0644"
+    backup: true
+  loop: "{{ nginx_sites | dict2items }}"
+  loop_control:
+    loop_var: item_nginx_site
+  notify: Reload nginx
+  vars:
+    server_name: "{{ item_nginx_site['key'] }}"
+    document_root: "{{ item_nginx_site['value']['document_root'] }}"
+    ssl_enabled: "{{ item_nginx_site['value']['ssl_enabled'] }}"
+    cert_file: "{{ nginx_ssl.certificate_path }}/{{ item_nginx_site['key'] }}.crt"
+    key_file: "{{ nginx_ssl.private_key_path }}/{{ item_nginx_site['key'] }}.key"
+
+- name: Create symlink for site configuration # noqa: R114 - paths from trusted loop variable
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/{{ item_nginx_site['key'] }}
+    dest: /etc/nginx/sites-enabled/{{ item_nginx_site['key'] }}
+    state: link
+  loop: "{{ nginx_sites | dict2items }}"
+  loop_control:
+    loop_var: item_nginx_site
+  notify: Reload nginx
+
+- name: Remove default site symlink
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx

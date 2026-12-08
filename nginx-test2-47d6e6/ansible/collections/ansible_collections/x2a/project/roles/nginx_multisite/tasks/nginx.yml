@@ -1,0 +1,75 @@
+---
+- name: Install nginx package
+  ansible.builtin.package:
+    name: nginx
+    state: present
+
+- name: Ensure www-data group exists
+  ansible.builtin.group:
+    name: www-data
+    state: present
+
+- name: Ensure www-data user exists
+  ansible.builtin.user:
+    name: www-data
+    group: www-data
+    create_home: false
+    system: true
+    state: present
+
+- name: Deploy nginx main configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    mode: "0644"
+    backup: true
+  notify: Reload nginx
+
+- name: Deploy nginx security configuration
+  ansible.builtin.template:
+    src: security.conf.j2
+    dest: /etc/nginx/conf.d/security.conf
+    mode: "0644"
+    backup: true
+  notify: Reload nginx
+
+- name: Ensure nginx service is enabled and started
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Ensure /etc/nginx/sites-available directory exists
+  ansible.builtin.file:
+    path: /etc/nginx/sites-available
+    state: directory
+    mode: "0755"
+
+- name: Ensure /etc/nginx/sites-enabled directory exists
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled
+    state: directory
+    mode: "0755"
+
+- name: Create site document root directories and deploy index.html
+  loop: "{{ nginx_sites | dict2items }}"
+  loop_control:
+    loop_var: item_nginx_site
+  block:
+    - name: Ensure document root exists # noqa: L039,R114 - item_nginx_site from trusted loop
+      ansible.builtin.file:
+        path: "{{ item_nginx_site['value']['document_root'] }}"
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: "0755"
+        recurse: true
+
+    - name: Deploy index.html for site # noqa: L039,R114 - item_nginx_site from trusted loop
+      ansible.builtin.copy:
+        src: "{{ item_nginx_site['key'].split('.')[0] }}/index.html"
+        dest: "{{ item_nginx_site['value']['document_root'] }}/index.html"
+        owner: www-data
+        group: www-data
+        mode: "0644"
+        backup: true

@@ -1,0 +1,48 @@
+---
+argument_specs:
+  main:
+    short_description: Migrated to modern Ansible
+    description:
+      - Role to configure nginx multisite with security hardening.
+    options:
+      nginx_sites:
+        type: dict
+        required: false
+        default:
+          test.cluster.local:
+            document_root: /opt/server/test
+            ssl_enabled: true
+          ci.cluster.local:
+            document_root: /opt/server/ci
+            ssl_enabled: true
+          status.cluster.local:
+            document_root: /opt/server/status
+            ssl_enabled: true
+        description: Mapping of site names to configuration.
+      nginx_ssl:
+        type: dict
+        required: false
+        default:
+          certificate_path: /etc/ssl/certs
+          private_key_path: /etc/ssl/private
+        description: SSL certificate and key directory paths.
+      security_fail2ban_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Enable fail2ban service.
+      security_ufw_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Enable UFW firewall.
+      security_ssh_disable_root:
+        type: bool
+        required: false
+        default: true
+        description: Disable SSH root login.
+      security_ssh_password_auth:
+        type: bool
+        required: false
+        default: false
+        description: Disable SSH password authentication.
