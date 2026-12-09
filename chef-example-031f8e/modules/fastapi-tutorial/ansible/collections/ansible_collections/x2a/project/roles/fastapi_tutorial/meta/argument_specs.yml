@@ -1,0 +1,16 @@
+---
+argument_specs:
+  main:
+    short_description: Migrated to modern Ansible
+    description:
+      - Deploys the FastAPI tutorial application with PostgreSQL backend.
+    options:
+      fastapi_password:
+        type: str
+        required: false
+        description: PostgreSQL user password for fastapi (secret)
+      fastapi_tutorial_secure_logging:
+        type: bool
+        required: false
+        default: true
+        description: Toggle secure logging for secret handling.

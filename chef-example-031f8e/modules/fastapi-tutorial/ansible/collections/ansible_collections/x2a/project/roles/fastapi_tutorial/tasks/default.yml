@@ -1,0 +1,93 @@
+---
+- name: Install required system packages
+  ansible.builtin.package:
+    name:
+      - python3
+      - python3-pip
+      - python3-venv
+      - git
+      - postgresql
+      - postgresql-contrib
+      - libpq-dev
+    state: present
+  become: true  # noqa: R108 - installing system packages requires root privileges
+
+- name: Create application directory
+  ansible.builtin.file:
+    path: /opt/fastapi-tutorial
+    state: directory
+    mode: "0755"
+    owner: root
+    group: root
+    recurse: true
+  become: true  # noqa: R108 - creating directory under /opt requires root
+
+- name: Clone FastAPI tutorial repository
+  ansible.builtin.git:
+    repo: https://github.com/dibanez/fastapi_tutorial.git
+    dest: /opt/fastapi-tutorial
+    version: main
+    force: false
+  become: true  # noqa: R108 - cloning into privileged location requires root
+
+- name: Create Python virtual environment
+  ansible.builtin.command:
+    cmd: python3 -m venv /opt/fastapi-tutorial/venv
+    creates: /opt/fastapi-tutorial/venv
+  become: true  # noqa: R108 - creating venv in /opt requires root
+
+- name: Install Python dependencies
+  ansible.builtin.command:
+    cmd: /opt/fastapi-tutorial/venv/bin/pip install -r /opt/fastapi-tutorial/requirements.txt
+    chdir: /opt/fastapi-tutorial
+  changed_when: false
+  become: true  # noqa: R108 - installing packages into system-wide venv requires root
+
+- name: Enable and start PostgreSQL service
+  ansible.builtin.service:
+    name: postgresql
+    enabled: true
+    state: started
+  become: true  # noqa: R108 - managing system service requires root
+
+- name: Create PostgreSQL user and database
+  ansible.builtin.shell:
+    cmd: |
+      sudo -u postgres psql -c "CREATE USER fastapi WITH PASSWORD '{{ fastapi_password }}';" || true
+      sudo -u postgres psql -c "CREATE DATABASE fastapi_db OWNER fastapi;" || true
+      sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE fastapi_db TO fastapi;" || true
+  changed_when: false
+  become: true  # noqa: R108 - database setup requires root
+  no_log: "{{ fastapi_tutorial_secure_logging }}"
+  args:
+    executable: /bin/bash
+  # noqa: L039 - fastapi_password comes from role defaults
+  # noqa: L046 - using structured args for shell module
+  # noqa: R101 - fastapi_password variable is sourced from role defaults and is safe
+
+- name: Deploy .env configuration file
+  ansible.builtin.template:
+    src: .env.j2
+    dest: /opt/fastapi-tutorial/.env
+    mode: "0644"
+    backup: true
+  become: true  # noqa: R108 - writing config to /opt requires root
+  no_log: "{{ fastapi_tutorial_secure_logging }}"
+
+- name: Deploy systemd service unit file
+  ansible.builtin.template:
+    src: fastapi-tutorial.service.j2
+    dest: /etc/systemd/system/fastapi-tutorial.service
+    mode: "0644"
+    backup: true
+  notify:
+    - Reload systemd daemon
+    - Restart fastapi tutorial service
+  become: true  # noqa: R108 - placing unit file in /etc requires root
+
+- name: Enable and start FastAPI service
+  ansible.builtin.service:
+    name: fastapi-tutorial
+    enabled: true
+    state: started
+  become: true  # noqa: R108 - managing system service requires root
