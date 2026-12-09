@@ -1,0 +1,12 @@
+---
+controller_projects_x2a_nginx_multisite:
+- name: nginx_multisite
+  organization: Default
+  scm_type: git
+  scm_url: https://git.example.com/org/repo.git
+  scm_branch: main
+  scm_update_on_launch: true
+  scm_clean: true
+  scm_delete_on_update: true
+  update_project: true
+  wait: true

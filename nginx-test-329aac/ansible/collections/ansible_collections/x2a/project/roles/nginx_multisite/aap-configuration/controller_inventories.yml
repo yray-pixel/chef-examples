@@ -1,0 +1,4 @@
+---
+controller_inventories:
+- name: nginx_multisite_inventory
+  organization: Default
