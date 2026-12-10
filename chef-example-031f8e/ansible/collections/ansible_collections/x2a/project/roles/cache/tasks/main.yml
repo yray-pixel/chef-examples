@@ -1,0 +1,52 @@
+---
+- name: Load operating system variables
+  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+  when: ansible_facts['os_family'] is defined
+
+- name: Install cache packages
+  ansible.builtin.package:
+    name:
+      - "{{ cache_memcached_package_name }}"
+      - "{{ cache_redis_package_name }}"
+    state: present
+
+- name: Ensure Redis log directory exists
+  ansible.builtin.file:
+    path: /var/log/redis
+    owner: redis
+    group: redis
+    mode: "0755"
+    state: directory
+    recurse: true
+
+- name: Ensure Redis requires password
+  ansible.builtin.lineinfile: # noqa: L039 - redis_password is defined in role defaults
+    path: /etc/redis/6379.conf
+    regexp: ^requirepass
+    line: requirepass {{ redis_password }}
+    insertafter: ^port 6379
+    state: present
+    backup: true
+  no_log: "{{ cache_secure_logging }}"
+
+- name: Remove unwanted Redis config directives
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: "{{ item_cache }}"
+    state: absent
+    backup: true
+  loop: "{{ cache_redis_cleanup_patterns }}"
+  loop_control:
+    loop_var: item_cache
+
+- name: Ensure Redis service is enabled and started
+  ansible.builtin.service:
+    name: "{{ cache_redis_service_name }}"
+    state: started
+    enabled: true
+
+- name: Ensure Memcached service is enabled and started
+  ansible.builtin.service:
+    name: "{{ cache_memcached_service_name }}"
+    state: started
+    enabled: true

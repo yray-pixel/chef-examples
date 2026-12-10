@@ -1,0 +1,5 @@
+---
+cache_memcached_package_name: memcached
+cache_redis_package_name: redis-server
+cache_memcached_service_name: memcached
+cache_redis_service_name: redis-server

@@ -1,0 +1,8 @@
+---
+cache_secure_logging: true
+cache_redis_cleanup_patterns:
+  - ^replica-serve-stale-data
+  - ^replica-read-only
+  - ^repl-ping-replica-period
+  - ^client-output-buffer-limit
+  - ^replica-priority

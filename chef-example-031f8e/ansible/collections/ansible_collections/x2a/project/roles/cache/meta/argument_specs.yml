@@ -1,0 +1,30 @@
+---
+argument_specs:
+  main:
+    short_description: Role description.
+    options:
+      cache_my_variable:
+        type: str
+        description: A simple string argument for demonstration.
+        default: default_value
+      cache_memcached_package_name:
+        type: str
+        description: Name of the memcached package to install.
+        required: true
+      cache_redis_package_name:
+        type: str
+        description: Name of the redis package to install.
+        required: true
+      cache_redis_service_name:
+        type: str
+        description: Name of the redis service to manage.
+        required: true
+      cache_memcached_service_name:
+        type: str
+        description: Name of the memcached service to manage.
+        required: true
+      redis_password:
+        type: str
+        description: Redis password, injected via AAP credential.
+        required: false
+        no_log: true

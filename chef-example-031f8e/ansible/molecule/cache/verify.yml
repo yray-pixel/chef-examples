@@ -1,0 +1,147 @@
+# Unsupported checks: none – all pre‑flight checks have explicit expectations
+---
+- name: Verify cache module
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert Redis service is running (redis-6379 or redis)
+      ansible.builtin.assert:
+        that:
+          - "'redis-6379' in services and services['redis-6379'].state == 'running'"
+          - "'redis' in services and services['redis'].state == 'running'"
+        fail_msg: "Redis service is not running"
+        success_msg: "Redis service is running"
+      vars:
+        services: "{{ ansible_facts.services }}"
+
+    - name: Assert Redis port 6379 is listening
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 6379
+        state: started
+        timeout: 1
+
+    - name: Test Redis authentication
+      ansible.builtin.command:
+        argv:
+          - redis-cli
+          - -a
+          - "<REDIS_PASSWORD>"
+          - -p
+          - "6379"
+          - ping
+      register: redis_cli
+      changed_when: false
+
+    - name: Assert Redis ping response is PONG
+      ansible.builtin.assert:
+        that:
+          - redis_cli.stdout == "PONG"
+        fail_msg: "Redis did not respond with PONG"
+        success_msg: "Redis authentication succeeded"
+
+    - name: Verify Redis config contains port 6379
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - '^port 6379'
+          - /etc/redis/6379.conf
+      register: redis_cfg_port
+      changed_when: false
+
+    - name: Assert port line present
+      ansible.builtin.assert:
+        that:
+          - redis_cfg_port.rc == 0
+        fail_msg: "Port 6379 not found in Redis config"
+
+    - name: Verify Redis config contains requirepass
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - '^requirepass <REDIS_PASSWORD>'
+          - /etc/redis/6379.conf
+      register: redis_cfg_pass
+      changed_when: false
+
+    - name: Assert requirepass line present
+      ansible.builtin.assert:
+        that:
+          - redis_cfg_pass.rc == 0
+        fail_msg: "requirepass line not found in Redis config"
+
+    - name: Ensure stripped directives are absent
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - 'replica-serve-stale-data|replica-read-only|repl-ping-replica-period|client-output-buffer-limit|replica-priority'
+          - /etc/redis/6379.conf
+      register: redis_cfg_stripped
+      changed_when: false
+      failed_when: false
+
+    - name: Assert stripped directives not present
+      ansible.builtin.assert:
+        that:
+          - redis_cfg_stripped.rc != 0
+        fail_msg: "Stripped directives found in Redis config"
+
+    - name: Stat Redis log directory
+      ansible.builtin.stat:
+        path: /var/log/redis
+      register: redis_log_dir
+
+    - name: Assert Redis log directory exists
+      ansible.builtin.assert:
+        that:
+          - redis_log_dir.stat.isdir
+        fail_msg: "/var/log/redis is not a directory"
+
+    - name: Assert Redis log directory ownership
+      ansible.builtin.assert:
+        that:
+          - redis_log_dir.stat.pw_name == "redis"
+          - redis_log_dir.stat.gr_name == "redis"
+        fail_msg: "/var/log/redis ownership incorrect"
+
+    - name: Assert Redis log directory permissions
+      ansible.builtin.assert:
+        that:
+          - redis_log_dir.stat.mode == "0755"
+        fail_msg: "/var/log/redis permissions not 0755"
+
+    - name: Assert Memcached service is running
+      ansible.builtin.assert:
+        that:
+          - "'memcached' in services and services['memcached'].state == 'running'"
+        fail_msg: "Memcached service is not running"
+      vars:
+        services: "{{ ansible_facts.services }}"
+
+    - name: Assert Memcached port 11211 is listening
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 11211
+        state: started
+        timeout: 1
+
+    - name: Check Memcached basic health
+      ansible.builtin.command:
+        argv:
+          - sh
+          - -c
+          - "echo 'stats' | nc localhost 11211 | grep uptime"
+      register: memcached_health
+      changed_when: false
+
+    - name: Assert Memcached health check succeeded
+      ansible.builtin.assert:
+        that:
+          - memcached_health.rc == 0
+        fail_msg: "Memcached health check failed"
