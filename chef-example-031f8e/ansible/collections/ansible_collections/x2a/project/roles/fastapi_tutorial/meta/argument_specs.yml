@@ -1,0 +1,63 @@
+---
+argument_specs:
+  main:
+    short_description: Migrated to modern Ansible
+    description:
+      - Deploys FastAPI tutorial application with PostgreSQL backend.
+    options:
+      fastapi_tutorial_packages:
+        type: list
+        elements: str
+        required: false
+        default:
+          - python3
+          - python3-pip
+          - python3-venv
+          - git
+          - postgresql
+          - postgresql-contrib
+          - libpq-dev
+        description: List of system packages required for the FastAPI tutorial.
+      fastapi_tutorial_app_path:
+        type: str
+        required: false
+        default: /opt/fastapi-tutorial
+        description: Path where the FastAPI application will be installed.
+      fastapi_tutorial_repo:
+        type: str
+        required: false
+        default: https://github.com/dibanez/fastapi_tutorial.git
+        description: Git repository URL for the FastAPI tutorial source code.
+      fastapi_tutorial_repo_version:
+        type: str
+        required: false
+        default: main
+        description: Git branch or tag to checkout.
+      fastapi_tutorial_service_name:
+        type: str
+        required: false
+        default: fastapi-tutorial
+        description: Name of the systemd service managing the FastAPI app.
+      fastapi_tutorial_secure_logging:
+        type: bool
+        required: false
+        default: true
+        description: Toggle to enable no_log for tasks handling sensitive data.
+      fastapi_tutorial_env_path:
+        type: str
+        required: false
+        default: /opt/fastapi-tutorial/.env
+        description: Destination path for the application .env configuration file.
+      fastapi_tutorial_systemd_path:
+        type: str
+        required: false
+        default: /etc/systemd/system/fastapi-tutorial.service
+        description: Destination path for the systemd unit file.
+      fastapi_password:
+        type: str
+        required: true
+        description: PostgreSQL password for the fastapi user (secret).
+      fastapi_username:
+        type: str
+        required: true
+        description: PostgreSQL username for the fastapi user.

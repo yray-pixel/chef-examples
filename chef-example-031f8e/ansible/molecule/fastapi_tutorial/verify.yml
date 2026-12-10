@@ -1,0 +1,161 @@
+# Unsupported checks:
+#   6. Test database connectivity using exact credentials (password redacted)
+
+- name: Verify fastapi tutorial deployment
+  hosts: all
+  gather_facts: false
+  tasks:
+    # 1. Verify systemd unit file exists
+    - name: Check fastapi systemd unit file existence
+      ansible.builtin.stat:
+        path: /etc/systemd/system/fastapi-tutorial.service
+      register: fastapi_service_file
+
+    - name: Assert fastapi systemd unit file is present and regular
+      ansible.builtin.assert:
+        that:
+          - fastapi_service_file.stat.exists
+          - fastapi_service_file.stat.isreg
+
+    # 2. Reload systemd daemon and verify fastapi service status
+    - name: Reload systemd daemon
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - daemon-reload
+      changed_when: false
+      register: daemon_reload
+
+    - name: Check fastapi service is active
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-active
+          - fastapi-tutorial.service
+      changed_when: false
+      register: fastapi_service_status
+
+    - name: Assert fastapi service is active
+      ansible.builtin.assert:
+        that:
+          - fastapi_service_status.stdout == "active"
+
+    # 3. Verify FastAPI process is running
+    - name: Check FastAPI uvicorn process
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - "uvicorn.*fastapi-tutorial"
+      changed_when: false
+      register: fastapi_process
+      failed_when: false
+
+    - name: Assert FastAPI process is running
+      ansible.builtin.assert:
+        that:
+          - fastapi_process.rc == 0
+
+    # 4. Health endpoint check (expects HTTP 200)
+    - name: Request FastAPI health endpoint
+      ansible.builtin.uri:
+        url: http://localhost:8000/health
+        method: HEAD
+        return_content: false
+        validate_certs: false
+      register: health_check
+
+    - name: Assert health endpoint returns HTTP 200
+      ansible.builtin.assert:
+        that:
+          - health_check.status == 200
+
+    # 5. Verify PostgreSQL service is active and process is running
+    - name: Check PostgreSQL service is active
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-active
+          - postgresql.service
+      changed_when: false
+      register: pg_service_status
+
+    - name: Assert PostgreSQL service is active
+      ansible.builtin.assert:
+        that:
+          - pg_service_status.stdout == "active"
+
+    - name: Check PostgreSQL process existence
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - postgres
+      changed_when: false
+      register: pg_process
+      failed_when: false
+
+    - name: Assert PostgreSQL process is running
+      ansible.builtin.assert:
+        that:
+          - pg_process.rc == 0
+
+    # 7. Verify .env file contains required keys
+    - name: Search required keys in .env file
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "PROJECT_NAME|API_VERSION|DATABASE_URL"
+          - /opt/fastapi-tutorial/.env
+      changed_when: false
+      register: env_grep
+      failed_when: env_grep.rc != 0
+
+    - name: Assert required keys are present in .env
+      ansible.builtin.assert:
+        that:
+          - env_grep.rc == 0
+
+    # 8. Ensure virtual environment directory exists
+    - name: Check virtual environment directory
+      ansible.builtin.stat:
+        path: /opt/fastapi-tutorial/venv
+      register: venv_dir
+
+    - name: Assert virtual environment directory exists
+      ansible.builtin.assert:
+        that:
+          - venv_dir.stat.isdir
+
+    # 9. Confirm required system packages are installed
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Assert required packages are installed
+      ansible.builtin.assert:
+        that:
+          - "'python3' in ansible_facts.packages"
+          - "'python3-pip' in ansible_facts.packages"
+          - "'python3-venv' in ansible_facts.packages"
+          - "'git' in ansible_facts.packages"
+          - "'postgresql' in ansible_facts.packages"
+          - "'postgresql-contrib' in ansible_facts.packages"
+          - "'libpq-dev' in ansible_facts.packages"
+
+    # 10. Verify application directory contains cloned repository
+    - name: List contents of application directory
+      ansible.builtin.command:
+        argv:
+          - ls
+          - -A
+          - /opt/fastapi-tutorial
+      changed_when: false
+      register: app_dir_list
+      failed_when: false
+
+    - name: Assert application directory is not empty
+      ansible.builtin.assert:
+        that:
+          - app_dir_list.stdout_lines | length > 0

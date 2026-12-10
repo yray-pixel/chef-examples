@@ -1,0 +1,16 @@
+---
+fastapi_tutorial_packages:
+  - python3
+  - python3-pip
+  - python3-venv
+  - git
+  - postgresql
+  - postgresql-contrib
+  - libpq-dev
+fastapi_tutorial_app_path: /opt/fastapi-tutorial
+fastapi_tutorial_repo: https://github.com/dibanez/fastapi_tutorial.git
+fastapi_tutorial_repo_version: main
+fastapi_tutorial_service_name: fastapi-tutorial
+fastapi_tutorial_secure_logging: true
+fastapi_tutorial_env_path: "{{ fastapi_tutorial_app_path }}/.env"
+fastapi_tutorial_systemd_path: /etc/systemd/system/{{ fastapi_tutorial_service_name }}.service

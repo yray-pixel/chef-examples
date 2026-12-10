@@ -1,0 +1,72 @@
+---
+- name: Validate credential variables
+  ansible.builtin.include_tasks: validate_credentials.yml
+
+- name: Install required packages
+  ansible.builtin.package:
+    name: "{{ fastapi_tutorial_packages }}"
+    state: present
+
+- name: Ensure application directory exists
+  ansible.builtin.file:
+    path: "{{ fastapi_tutorial_app_path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+    recurse: true
+
+- name: Clone FastAPI tutorial repository
+  ansible.builtin.git:
+    repo: "{{ fastapi_tutorial_repo }}"
+    dest: "{{ fastapi_tutorial_app_path }}"
+    version: "{{ fastapi_tutorial_repo_version }}"
+    force: false
+
+- name: Create Python virtual environment
+  ansible.builtin.command:
+    cmd: python3 -m venv {{ fastapi_tutorial_app_path }}/venv
+    creates: "{{ fastapi_tutorial_app_path }}/venv"
+
+- name: Install Python dependencies from requirements.txt
+  ansible.builtin.pip:
+    requirements: "{{ fastapi_tutorial_app_path }}/requirements.txt"
+    virtualenv: "{{ fastapi_tutorial_app_path }}/venv"
+    state: present
+
+- name: Ensure PostgreSQL service is enabled and started
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Create PostgreSQL user and database
+  ansible.builtin.shell: |
+    sudo -u postgres psql -c "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'fastapi') THEN CREATE ROLE fastapi LOGIN PASSWORD '{{ fastapi_password }}'; END IF; END $$;" || true
+    sudo -u postgres psql -c "CREATE DATABASE fastapi_db OWNER fastapi;" || true
+    sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE fastapi_db TO fastapi;" || true
+  no_log: "{{ fastapi_tutorial_secure_logging }}"
+  args:
+    executable: /bin/bash
+
+- name: Deploy application environment file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ fastapi_tutorial_env_path }}"
+    mode: "0644"
+    backup: true
+  no_log: "{{ fastapi_tutorial_secure_logging }}"
+
+- name: Deploy systemd service unit for FastAPI
+  ansible.builtin.template:
+    src: fastapi_tutorial.service.j2
+    dest: "{{ fastapi_tutorial_systemd_path }}" # noqa: R114 - path from role-defined variable
+    mode: "0644"
+    backup: true
+  notify: Reload systemd daemon
+
+- name: Ensure FastAPI service is enabled and started
+  ansible.builtin.service:
+    name: "{{ fastapi_tutorial_service_name }}"
+    state: started
+    enabled: true
