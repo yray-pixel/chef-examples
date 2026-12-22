@@ -1,0 +1,20 @@
+[
+  {
+    "name": "cache",
+    "path": "cookbooks/cache",
+    "description": "Configures in\u2011memory caching services \u2013 installs Memcached, sets up Redis with authentication, creates log directories, and applies a ruby\u2011block hack to clean up unwanted Redis config lines.",
+    "technology": "Chef"
+  },
+  {
+    "name": "fastapi-tutorial",
+    "path": "cookbooks/fastapi-tutorial",
+    "description": "Deploys a FastAPI Python tutorial application: installs system packages, clones source code, creates a Python virtual environment, installs dependencies, provisions PostgreSQL database and user, writes a .env file with DB credentials, and registers a systemd service.",
+    "technology": "Chef"
+  },
+  {
+    "name": "nginx-multisite",
+    "path": "cookbooks/nginx-multisite",
+    "description": "Sets up Nginx with multiple SSL\u2011enabled virtual hosts, includes security hardening (fail2ban, UFW, sysctl tweaks) and per\u2011site document roots, using templates for nginx.conf, security.conf, site.conf, fail2ban jail, and sysctl settings.",
+    "technology": "Chef"
+  }
+]
