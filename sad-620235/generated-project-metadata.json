@@ -1,0 +1,20 @@
+[
+  {
+    "name": "cache",
+    "path": "cookbooks/cache",
+    "description": "Configures caching services \u2013 installs and configures memcached and Redis, creates Redis log directory, and applies custom Redis config fixes.",
+    "technology": "Chef"
+  },
+  {
+    "name": "fastapi-tutorial",
+    "path": "cookbooks/fastapi-tutorial",
+    "description": "Deploys a FastAPI tutorial application, installing system packages, setting up a Python virtual environment, provisioning PostgreSQL database and user, and creating a systemd service.",
+    "technology": "Chef"
+  },
+  {
+    "name": "nginx-multisite",
+    "path": "cookbooks/nginx-multisite",
+    "description": "Sets up an Nginx reverse-proxy serving multiple static sites with security hardening, including fail2ban, ufw, sysctl, SSH hardening, and SSL provisioning.",
+    "technology": "Chef"
+  }
+]
