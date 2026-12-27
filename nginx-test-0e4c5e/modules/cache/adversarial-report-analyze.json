@@ -1,14 +1,14 @@
 {
   "phase": "analyze",
   "agents_run": 1,
-  "total_findings": 4,
-  "total_critical_findings": 0,
+  "total_findings": 10,
+  "total_critical_findings": 1,
   "agents": [
     {
       "name": "Analysis gap hunter",
-      "findings": 4,
-      "critical_findings": 0,
-      "summary": "Extracted four WARNING findings from the adversarial analysis. The referenced source recipe and dependency cookbooks are unavailable, leaving Redis configuration behavior, Redis/Memcached service requirements, secret handling, and change recovery unresolved."
+      "findings": 10,
+      "critical_findings": 1,
+      "summary": "The analysis identified one CRITICAL finding (hard\u2011coded Redis password) and multiple WARNING findings covering missing dependency implementations, undefined ruby block behavior, lack of rollback, insufficient pre\u2011flight checks, unverified directory attributes, missing retry logic, ambiguous execution order, undocumented service dependencies, and absence of idempotency testing."
     }
   ]
 }
