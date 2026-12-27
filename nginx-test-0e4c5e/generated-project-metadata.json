@@ -1,0 +1,20 @@
+[
+  {
+    "name": "nginx-multisite",
+    "path": "cookbooks/nginx-multisite",
+    "description": "Configures Nginx virtual hosts for local subdomains, installs test content, applies host security settings, and generates development self-signed TLS certificates.",
+    "technology": "Chef"
+  },
+  {
+    "name": "cache",
+    "path": "cookbooks/cache",
+    "description": "Installs Memcached and configures Redis, including service enablement and a post-generation configuration workaround.",
+    "technology": "Chef"
+  },
+  {
+    "name": "fastapi-tutorial",
+    "path": "cookbooks/fastapi-tutorial",
+    "description": "Clones and runs a FastAPI tutorial application with a Python virtual environment, PostgreSQL service and database setup, environment configuration, and a systemd unit.",
+    "technology": "Chef"
+  }
+]
