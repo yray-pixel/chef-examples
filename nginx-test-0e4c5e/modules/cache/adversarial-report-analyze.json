@@ -1,0 +1,14 @@
+{
+  "phase": "analyze",
+  "agents_run": 1,
+  "total_findings": 4,
+  "total_critical_findings": 0,
+  "agents": [
+    {
+      "name": "Analysis gap hunter",
+      "findings": 4,
+      "critical_findings": 0,
+      "summary": "Extracted four WARNING findings from the adversarial analysis. The referenced source recipe and dependency cookbooks are unavailable, leaving Redis configuration behavior, Redis/Memcached service requirements, secret handling, and change recovery unresolved."
+    }
+  ]
+}
