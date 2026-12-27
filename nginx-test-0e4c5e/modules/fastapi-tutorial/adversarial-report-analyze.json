@@ -1,0 +1,14 @@
+{
+  "phase": "analyze",
+  "agents_run": 1,
+  "total_findings": 13,
+  "total_critical_findings": 3,
+  "agents": [
+    {
+      "name": "Analysis gap hunter",
+      "findings": 13,
+      "critical_findings": 3,
+      "summary": "The migration plan contains critical security issues (service running as root, hard\u2011coded credentials) and lacks rollback, retry, idempotency, firewall, logging, and health\u2011check failure handling, making it brittle for production use."
+    }
+  ]
+}
