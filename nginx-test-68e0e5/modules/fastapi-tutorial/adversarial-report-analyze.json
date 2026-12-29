@@ -1,0 +1,14 @@
+{
+  "phase": "analyze",
+  "agents_run": 1,
+  "total_findings": 12,
+  "total_critical_findings": 4,
+  "agents": [
+    {
+      "name": "Analysis gap hunter",
+      "findings": 12,
+      "critical_findings": 4,
+      "summary": "Adversarial analysis identified multiple critical gaps (missing source files, hard\u2011coded credentials, lack of rollback and idempotency) and numerous warning\u2011level issues (unverified URLs, missing templates, attribute handling, suppressed errors, version pinning, health checks, and security contexts) that must be addressed before the migration can be considered production\u2011ready."
+    }
+  ]
+}
