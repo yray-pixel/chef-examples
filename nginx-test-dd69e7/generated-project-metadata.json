@@ -1,0 +1,20 @@
+[
+  {
+    "name": "cache",
+    "path": "cookbooks/cache",
+    "description": "Configures Memcached and Redis, including a Redis log directory and a workaround that edits generated Redis configuration.",
+    "technology": "Chef"
+  },
+  {
+    "name": "fastapi-tutorial",
+    "path": "cookbooks/fastapi-tutorial",
+    "description": "Deploys the dibanez/fastapi_tutorial application, installs Python dependencies, and configures PostgreSQL plus a systemd service.",
+    "technology": "Chef"
+  },
+  {
+    "name": "nginx-multisite",
+    "path": "cookbooks/nginx-multisite",
+    "description": "Configures Nginx for three sites with self-signed TLS and baseline host security settings.",
+    "technology": "Chef"
+  }
+]
