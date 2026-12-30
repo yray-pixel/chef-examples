@@ -1,14 +1,14 @@
 {
   "phase": "analyze",
   "agents_run": 1,
-  "total_findings": 7,
-  "total_critical_findings": 0,
+  "total_findings": 10,
+  "total_critical_findings": 1,
   "agents": [
     {
       "name": "Analysis gap hunter",
-      "findings": 7,
-      "critical_findings": 0,
-      "summary": "The migration plan for the cache module lacks concrete error handling, retry logic, rollback strategies, explicit service management, and idempotency verification. These gaps could cause non\u2011recoverable failures, insecure credential handling, or mis\u2011aligned service states during the Chef\u2011to\u2011Ansible migration."
+      "findings": 10,
+      "critical_findings": 1,
+      "summary": "The analysis identified ten findings: one CRITICAL issue (hard\u2011coded Redis password) and nine WARNING issues covering missing permissions, lack of idempotent configuration handling, undefined service management, absent pre\u2011flight asserts, missing rollback strategy, and insufficient verification of secrets."
     }
   ]
 }
